@@ -39,7 +39,7 @@ variables are described in string-utils (with the prefix `COMPACT_TEXTS`); with 
 ### macOS
 
 Apple Clang has no OpenMP runtime; install LLVM's `libomp` and the build tools with [Homebrew](https://brew.sh) (the
-compiler comes with Xcode or the Command Line Tools, `xcode-select --install`):
+compiler comes with Xcode or the Command Line Tools, version 26 or later, `xcode-select --install`):
 
 ```shell
 brew install cmake ninja libomp
