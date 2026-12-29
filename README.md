@@ -1,16 +1,23 @@
 # compact-texts
 
-This repository contains C++20 classes that store a text with random access to its symbols and fast comparisons of
-substrings, together with tests.
+This repository contains C++20 classes that store a text. They give random access to the symbols of the text and compare
+substrings quickly. Two of the classes store the text with fewer bits per symbol.
 
-- `direct_text` works on the caller's array, with one byte or one integer of 1 to 8 bytes per symbol.
-- `packed_text` stores ceil(log2 sigma) bits per symbol, for bytes and 32-bit integers.
-- `split_text` stores fewer bits for frequent symbols, for bytes and 32-bit integers.
+- `direct_text` works on the array of the caller, with one byte or one integer of 1 to 8 bytes per symbol.
+- `packed_text` stores ceil(log2 sigma) bits per symbol, where sigma is the alphabet size. The symbols are bytes or
+  32-bit integers.
+- `split_text` stores fewer bits for frequent symbols. The symbols are bytes or 32-bit integers.
 
-The classes are header-only and in the namespace `compact_texts`. Each of them answers `text[i]`, `char_at(i)`,
-`cursor_at(i)` (reads the symbols from position `i` on), `lce(i, j)` and `lce_left(i, j)` (the longest common
-extension to the right and to the left), `equal(i, j, len)`, `hash(i, len)`, `size()`, `sigma()` and `size_in_bytes()`.
-`packed_text` and `split_text` are built in parallel with OpenMP.
+The classes are header-only and in the namespace `compact_texts`. `packed_text` and `split_text` are built in parallel
+with OpenMP.
+
+All classes have these functions:
+
+- `text[i]` and `char_at(i)` return a symbol, and `cursor_at(i)` reads the symbols from position `i` on.
+- `lce(i, j)` and `lce_left(i, j)` return the length of the longest common extension from the positions `i` and `j` to
+  the right and to the left.
+- `equal(i, j, len)` compares two substrings, and `hash(i, len)` returns a hash value of a substring.
+- `size()`, `sigma()` and `size_in_bytes()` return the length of the text, the alphabet size and the memory usage.
 
 ## Contents
 
@@ -31,23 +38,29 @@ cmake --build build
 ```
 
 `cmake` downloads the submodule [string-utils](https://github.com/LukasNalbach/string-utils), which provides the build
-settings and the memory and test helpers. The test is written to `build/tests/` and is built with
-`COMPACT_TEXTS_BUILD_TESTS` (`ON` if compact-texts is the top-level project). The other options and the environment
-variables are described in string-utils (with the prefix `COMPACT_TEXTS`); with `COMPACT_TEXTS_MARCH_NATIVE` (`ON`),
-`split_text` uses AVX2 or AVX-512 VBMI if the CPU supports them.
+settings and helpers. The test is written to `build/tests/`. It is built if `COMPACT_TEXTS_BUILD_TESTS` is switched on
+(default: `ON` if compact-texts is the top-level project).
+
+The [README of string-utils](https://github.com/LukasNalbach/string-utils#options-and-environment-variables) describes
+further options and environment variables, which start with `COMPACT_TEXTS`. With `COMPACT_TEXTS_MARCH_NATIVE` (default:
+`ON`), `split_text` uses AVX2 or AVX-512 VBMI if the CPU supports them.
 
 ### macOS
 
-Apple Clang has no OpenMP runtime; install LLVM's `libomp` and the build tools with [Homebrew](https://brew.sh) (the
-compiler comes with Xcode or the Command Line Tools, version 26 or later, `xcode-select --install`):
+Apple Clang does not include an OpenMP runtime. Install LLVM's `libomp` and the build tools with
+[Homebrew](https://brew.sh):
 
 ```shell
 brew install cmake ninja libomp
 ```
 
-Then build as above. CMake finds `libomp` in Homebrew or MacPorts, or in the prefix given with `-DOpenMP_ROOT=<prefix>`;
-see [string-utils](https://github.com/LukasNalbach/string-utils#macos) for the details and the differences from Linux.
-Tested on Apple silicon with Apple Clang 21 (macOS 26).
+The compiler is part of Xcode and of the Command Line Tools, which `xcode-select --install` installs. Version 26 or
+later is required.
+
+Then build as described above. CMake finds `libomp` if it was installed with Homebrew or MacPorts. For any other
+installation, pass its directory with `-DOpenMP_ROOT=<prefix>`. The README of
+[string-utils](https://github.com/LukasNalbach/string-utils#macos) describes the differences from Linux. The build was
+tested on Apple silicon with Apple Clang 21 (macOS 26).
 
 ## C++ usage
 
@@ -58,7 +71,8 @@ add_subdirectory(external/compact-texts EXCLUDE_FROM_ALL)
 target_link_libraries(<target> PRIVATE compact_texts)
 ```
 
-If the project uses string-utils itself, it adds string-utils first; compact-texts then uses that copy.
+If the project uses string-utils itself, it has to add string-utils before compact-texts. Then compact-texts uses this
+copy.
 
 ```cpp
 #include <iostream>
@@ -101,9 +115,12 @@ int main() {
 build/tests/test-compact-texts
 ```
 
-The tests check random inputs: at most `COMPACT_TEXTS_TEST_SECONDS` seconds (default 10) or
-`COMPACT_TEXTS_TEST_ITERATIONS` inputs (default 1000) per function. A failed test prints its seed;
-`COMPACT_TEXTS_TEST_SEED=<seed>` repeats its inputs.
+The test checks the classes with random inputs. These environment variables control it:
+
+- `COMPACT_TEXTS_TEST_SECONDS`: the maximum time per function in seconds (default: 10)
+- `COMPACT_TEXTS_TEST_ITERATIONS`: the maximum number of inputs per function (default: 1000)
+- `COMPACT_TEXTS_TEST_SEED`: the seed of the inputs. If the test fails, it prints its seed; run the test with this seed
+  to repeat its inputs.
 
 ## License
 
